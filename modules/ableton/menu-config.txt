@@ -1,10 +1,10 @@
 # ================================== MENU CONFIGURATION SYNTAX GUIDE ==================================
-# 
+#
 # 1. Hierarchy:
 #    - Use `>` at line end to create submenu
 #    - Indent with 4 spaces per level (use the `TAB` key)
 #    - Lines containing only `-` characters create separator lines
-# 
+#
 # 2. Item Format:
 #    [TYPE] : [DISPLAY NAME IN LIVE BROWSER]
 #    - TYPE prefixes (case-sensitive):
@@ -21,11 +21,11 @@
 #          S2 = 2nd Stock result
 #          R5 = 5th Rack result
 #      Note: Doesn't apply to VST2/3. If a VST search acts up, try sandwiching the manufacturer name before the plugin name.
-# 
+#
 # 3. Special Rules:
 #    - Lines starting with `#` are comments
 #    - Empty lines will be ignored
-# 
+#
 # =====================================================================================================
 
 # Examples:

@@ -1,8 +1,27 @@
 #SuspendExempt
-RShift & F9::Run "C:\ProgramData\Microsoft\Windows\Start Menu\Programs\AutoHotkey Window Spy.lnk"
-RShift & F10::Pause
-RShift & F11::Reload
-RShift & F12::Suspend
+#MaxThreadsPerHotkey 1
+RShift & F9:: {
+    try {
+        Run "C:\ProgramData\Microsoft\Windows\Start Menu\Programs\AutoHotkey Window Spy.lnk"
+    } finally {
+        KeyWait "F9"
+    }
+}
+
+RShift & F10:: {
+    Pause(-1)
+    KeyWait("F10")
+}
+
+RShift & F11:: {
+    KeyWait "F11"
+    Reload
+}
+
+RShift & F12:: {
+    Suspend
+    KeyWait "F12"
+}
 #SuspendExempt False
 
 SetNumLockState "AlwaysOn"
@@ -12,118 +31,250 @@ SetNumLockState "AlwaysOn"
     SoundBeep(1000, 150)
     SoundBeep(2000, 300)
     Msgbox "Modifier keys have been reset!"
-    SetTimer () => ToolTip(), -5000
+    KeyWait "NumpadSub"
 }
+#MaxThreadsPerHotkey 2
 
 ; -------------------------------------------------------------------------------
 ;                        ==== CAPSLOCK AS MODIFIER ====
 ; -------------------------------------------------------------------------------
 
 global EnableCapsToggle := true
+capsLayerUsed := false
 
 if (!EnableCapsToggle) {
     SetCapsLockState "AlwaysOff"
 }
 
 *CapsLock:: {
+    ;;;;;;
 }
 
 *CapsLock Up:: {
-    static lstRelease := 0
+    global capsLayerUsed
+    static lastTapRelease := 0
 
-    if (EnableCapsToggle) {
-        if (A_PriorKey = "CapsLock" && A_TickCount - lstRelease < 250) {
-            SetCapsLockState !GetKeyState("CapsLock", "T")
-            SoundBeep(1500, 200)
-            lstRelease := 0
-        } else {
-            lstRelease := A_TickCount
-        }
+    validTap := EnableCapsToggle && !capsLayerUsed && A_PriorKey = "CapsLock"
+    capsLayerUsed := false
+    if !validTap {
+        lastTapRelease := 0
+        return
+    }
+
+    releasedAt := A_TickCount
+    if (lastTapRelease && releasedAt - lastTapRelease < 250) {
+        lastTapRelease := 0
+        SetCapsLockState !GetKeyState("CapsLock", "T")
+        SoundBeep(1500, 200)
+    } else {
+        lastTapRelease := releasedAt
     }
 }
 
 #HotIf GetKeyState("CapsLock", "P")
 
-d::Send "#d"
-s::Send "{F23}"    ;; PixPin, take screenshots
-t::Send "^#t"    ;; PowerToys, always on top
-p::Send "^+{F9}"    ;; Keepass, auto-type
-[::Send "^+{F10}"    ;; Keepass, auto-type password
-k::Run "C:\Program Files\KeePass\KeePass.exe"
-b::Run "powercfg.cpl"
-n::Run "C:\Program Files\Notepad3\Notepad3.exe"
-Left::Send "{Media_Prev}"
-Right::Send "{Media_Next}"
-Up::Send "{Volume_Up}"
-Down::Send "{Volume_Down}"
-Space::Send "{Media_Play_Pause}"
-Home::Run "G:\000_Gadgets\MultiMonitorTool\Toggle-Primary-Monitor.bat"
-End::Run "G:\000_Gadgets\MultiMonitorTool\Toggle-Secondary-Monitor.bat"
+Up:: {
+    global capsLayerUsed := true
+    Send "{Volume_Up}"
+}
+
+Down:: {
+    global capsLayerUsed := true
+    Send "{Volume_Down}"
+}
+
+#MaxThreadsPerHotkey 1
+d:: {
+    global capsLayerUsed := true
+    Send "#d"
+    KeyWait "d"
+}
+
+s:: {    ;; PixPin, take screenshots
+    global capsLayerUsed := true
+    Send "{F23}"
+    KeyWait "s"
+}
+
+t:: {    ;; PowerToys, always on top
+    global capsLayerUsed := true
+    Send "^#t"
+    KeyWait "t"
+}
+
+p:: {    ;; Keepass, auto-type
+    global capsLayerUsed := true
+    Send "^+{F9}"
+    KeyWait "p"
+}
+
+[:: {    ;; Keepass, auto-type password
+    global capsLayerUsed := true
+    Send "^+{F10}"
+    KeyWait "["
+}
+
+k:: {
+    global capsLayerUsed := true
+    try {
+        Run "C:\Program Files\KeePass\KeePass.exe"
+    } finally {
+        KeyWait "k"
+    }
+}
+
+b:: {
+    global capsLayerUsed := true
+    try {
+        Run "powercfg.cpl"
+    } finally {
+        KeyWait "b"
+    }
+}
+
+n:: {
+    global capsLayerUsed := true
+    try {
+        Run "C:\Program Files\Notepad3\Notepad3.exe"
+    } finally {
+        KeyWait "n"
+    }
+}
+
+Left:: {
+    global capsLayerUsed := true
+    Send "{Media_Prev}"
+    KeyWait "Left"
+}
+
+Right:: {
+    global capsLayerUsed := true
+    Send "{Media_Next}"
+    KeyWait "Right"
+}
+
+Space:: {
+    global capsLayerUsed := true
+    Send "{Media_Play_Pause}"
+    KeyWait "Space"
+}
+
+Home:: {
+    global capsLayerUsed := true
+    try {
+        Run "G:\000_Gadgets\MultiMonitorTool\Toggle-Primary-Monitor.bat"
+    } finally {
+        KeyWait "Home"
+    }
+}
+
+End:: {
+    global capsLayerUsed := true
+    try {
+        Run "G:\000_Gadgets\MultiMonitorTool\Toggle-Secondary-Monitor.bat"
+    } finally {
+        KeyWait "End"
+    }
+}
 
 q:: {    ;; Sonarworks
-    RunOrActivate("C:\Program Files\Sonarworks\SoundID Reference\Systemwide\SoundID Reference.exe", "ahk_exe SoundID Reference.exe")
-    Sleep 300
-    Send "{Space}"
-    Sleep 200
-    WinHide("ahk_exe SoundID Reference.exe")
+    global capsLayerUsed := true
+    try {
+        soundIDWin := "SoundID Reference ahk_exe SoundID Reference.exe"
+        hwnd := RunOrActivate("C:\Program Files\Sonarworks\SoundID Reference\Systemwide\SoundID Reference.exe", soundIDWin)
+        if !hwnd
+            return
+
+        Sleep 300
+        if !WinActive(hwnd)
+            return
+
+        Send "{Space}"
+        Sleep 200
+        WinHide(hwnd)
+    } catch TargetError {
+        return
+    } finally {
+        KeyWait "q"
+    }
 }
 
-e::RunOrActivate("C:\Program Files\OneCommander\OneCommander.exe", "ahk_exe OneCommander.exe")
-c::RunOrActivate("C:\Program Files\Google\Chrome\Application\chrome.exe", "ahk_exe chrome.exe")
-f::RunOrActivate("C:\Program Files\Everything\Everything.exe", "ahk_exe Everything.exe")
+e:: {
+    global capsLayerUsed := true
+    RunOrActivate("C:\Program Files\OneCommander\OneCommander.exe", "ahk_exe OneCommander.exe")
+    KeyWait "e"
+}
+
+c:: {
+    global capsLayerUsed := true
+    RunOrActivate("C:\Program Files\Google\Chrome\Application\chrome.exe", "ahk_exe chrome.exe")
+    KeyWait "c"
+}
+
+f:: {
+    global capsLayerUsed := true
+    RunOrActivate("C:\Program Files\Everything\Everything.exe", "ahk_exe Everything.exe")
+    KeyWait "f"
+}
 
 w:: {
-    targetHwnd := WinExist("A")
-    if !targetHwnd {
-        return
-    }
-
-    winClass := WinGetClass(targetHwnd)
-    if (winClass = "WorkerW" || winClass = "Shell_TrayWnd" || winClass = "Progman") {
-        return
-    }
-
-    CoordMode("Mouse", "Screen")
-    MouseGetPos(&mouseX, &mouseY)
-
-    monitorCount := MonitorGetCount()
-    targetMonitor := 1
-
-    Loop monitorCount {
-        MonitorGet(A_Index, &Left, &Top, &Right, &Bottom)
-        if (mouseX >= Left && mouseX <= Right && mouseY >= Top && mouseY <= Bottom) {
-            targetMonitor := A_Index
-            break
+    global capsLayerUsed := true
+    try {
+        targetHwnd := WinExist("A")
+        if !targetHwnd {
+            return
         }
-    }
 
-    MonitorGetWorkArea(targetMonitor, &WL, &WT, &WR, &WB)
-    WinGetPos(,, &winW, &winH, targetHwnd)
+        winClass := WinGetClass(targetHwnd)
+        if (winClass = "WorkerW" || winClass = "Shell_TrayWnd" || winClass = "Progman") {
+            return
+        }
 
-    minMax := WinGetMinMax(targetHwnd)
-    if (minMax = 1) {
-        WinRestore(targetHwnd)
+        CoordMode("Mouse", "Screen")
+        MouseGetPos(&mouseX, &mouseY)
+
+        monitorCount := MonitorGetCount()
+        targetMonitor := 1
+
+        Loop monitorCount {
+            MonitorGet(A_Index, &Left, &Top, &Right, &Bottom)
+            if (mouseX >= Left && mouseX <= Right && mouseY >= Top && mouseY <= Bottom) {
+                targetMonitor := A_Index
+                break
+            }
+        }
+
+        MonitorGetWorkArea(targetMonitor, &WL, &WT, &WR, &WB)
         WinGetPos(,, &winW, &winH, targetHwnd)
-    }
 
-    newX := WL + (WR - WL - winW) / 2
-    newY := WT + (WB - WT - winH) / 2
+        minMax := WinGetMinMax(targetHwnd)
+        if (minMax = 1) {
+            WinRestore(targetHwnd)
+            WinGetPos(,, &winW, &winH, targetHwnd)
+        }
 
-    if (newY < WT) {
-        newY := WT
-    }
+        newX := WL + (WR - WL - winW) / 2
+        newY := WT + (WB - WT - winH) / 2
 
-    if (newX < WL) {
-        newX := WL
-    }
+        if (newY < WT) {
+            newY := WT
+        }
 
-    WinMove(newX, newY,,, targetHwnd)
+        if (newX < WL) {
+            newX := WL
+        }
 
-    if (minMax = 1) {
-        WinMaximize(targetHwnd)
+        WinMove(newX, newY,,, targetHwnd)
+
+        if (minMax = 1) {
+            WinMaximize(targetHwnd)
+        }
+    } finally {
+        KeyWait "w"
     }
 }
 
+#MaxThreadsPerHotkey 2
 #HotIf
 
 ; -------------------------------------------------------------------------------
@@ -131,29 +282,54 @@ w:: {
 ; -------------------------------------------------------------------------------
 
 RunOrActivate(Target, WinTitle) {
-    if WinExist(WinTitle) {
-        WinActivate()
-    } else {
-        try {
+    try {
+        hwnd := WinExist(WinTitle)
+        if !hwnd {
             Run(Target)
-            if WinWait(WinTitle, , 3) {
-                WinActivate()
-            }
-        } catch {
-            return
+            hwnd := WinWait(WinTitle, , 3)
+            if !hwnd
+                return 0
         }
+
+        WinActivate(hwnd)
+        return WinWaitActive(hwnd, , 1)
+    } catch {
+        return 0
     }
 }
 
 PasteText(text) {
-    savedClip := ClipboardAll()
-    A_Clipboard := ""
-    A_Clipboard := text
-    ClipWait(1)
-    SendEvent "^v"
-    Sleep 150
-    A_Clipboard := savedClip
+    prevCritical := Critical("On")
     savedClip := ""
+    clipModified := false
+    expectedSeq := 0
+
+    try {
+        savedClip := ClipboardAll()
+        A_Clipboard := ""
+        clipModified := true
+        expectedSeq := DllCall("User32\GetClipboardSequenceNumber", "UInt")
+
+        A_Clipboard := text
+        expectedSeq := DllCall("User32\GetClipboardSequenceNumber", "UInt")
+
+        if !ClipWait(1)
+            return
+
+        if (DllCall("User32\GetClipboardSequenceNumber", "UInt") != expectedSeq)
+            return
+
+        SendEvent "^v"
+        Sleep 500
+    } finally {
+        try {
+            if (clipModified && DllCall("User32\GetClipboardSequenceNumber", "UInt") = expectedSeq)
+                A_Clipboard := savedClip
+        } finally {
+            savedClip := ""
+            Critical(prevCritical)
+        }
+    }
 }
 
 ; -------------------------------------------------------------------------------
@@ -163,6 +339,7 @@ PasteText(text) {
 #Hotstring EndChars `s
 #Include *i hotstrings.ahk
 
-::\d:: {
+::\d::
+{
     PasteText(FormatTime(,"yyMMdd") "_")
 }
