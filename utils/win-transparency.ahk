@@ -15,7 +15,7 @@ TargetProperty := "n-ahk-utils.win-transparency." A_ScriptHwnd
 TransGui := 0
 OnExit(RestoreOnExit)
 
-MsgBox("1. Activate the target window.`n2. Press [Alt + T] to adjust.", "Window Transparency Tool", "Iconi")
+MsgBox("1. 激活目标窗口.`n2. 按 [Alt + T] 调整透明度.", "Window Transparency Tool", "Iconi")
 
 !t:: {
     global Target, TargetProperty, TransGui
@@ -48,20 +48,19 @@ MsgBox("1. Activate the target window.`n2. Press [Alt + T] to adjust.", "Window 
     try {
         activeTitle := WinGetTitle(hwnd)
         originalOpacity := WinGetTransparent(hwnd)
-        if (WinGetExStyle(hwnd) & 0x80000) {  ; WS_EX_LAYERED
-            ; Accept constant alpha only, not color keys or per-pixel layering.
+        if (WinGetExStyle(hwnd) & 0x80000) {    ; WS_EX_LAYERED
             flags := 0
             if !IsInteger(originalOpacity)
                 || !DllCall("User32\GetLayeredWindowAttributes", "Ptr", hwnd, "Ptr", 0,
-                    "Ptr", 0, "UInt*", &flags, "Int") || flags != 2 {  ; LWA_ALPHA
-                MsgBox("This window uses unsupported layered transparency.", "Window Transparency Tool", "Icon!")
+                    "Ptr", 0, "UInt*", &flags, "Int") || flags != 2 {    ; LWA_ALPHA
+                MsgBox("此窗口使用了不受支持的分层透明度模式。", "Window Transparency Tool", "Icon!")
                 return
             }
         }
         if !DllCall("User32\SetPropW", "Ptr", hwnd, "Str", TargetProperty, "Ptr", 1, "Int")
             throw OSError()
     } catch Error as err {
-        MsgBox(Format("Could not track window 0x{:X}: {}", hwnd, err.Message), "Window Transparency Tool", "Icon!")
+        MsgBox(Format("无法跟踪窗口 0x{:X}: {}", hwnd, err.Message), "Window Transparency Tool", "Icon!")
         return
     }
 
@@ -99,7 +98,7 @@ UpdateOpacity(selected, opacity) {
             try selected.Changed := (WinGetExStyle(hwnd) & 0x80000) != 0
         }
         if IsTargetWindow(hwnd)
-            TrayTip(Format("Could not adjust window 0x{:X}: {}", hwnd, err.Message), "Window Transparency Tool")
+            TrayTip(Format("无法调整窗口 0x{:X}: {}", hwnd, err.Message), "Window Transparency Tool")
     }
 }
 
@@ -116,7 +115,7 @@ RestoreTargetTransparency() {
                 WinSetTransparent(IsInteger(original) ? original : "Off", hwnd)
             } catch Error as err {
                 if IsTargetWindow(hwnd)
-                    return Format("Could not restore window 0x{:X}: {}", hwnd, err.Message)
+                    return Format("无法恢复窗口 0x{:X}: {}", hwnd, err.Message)
             }
         }
         DllCall("User32\RemovePropW", "Ptr", hwnd, "Str", TargetProperty, "Ptr")
