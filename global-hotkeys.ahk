@@ -230,44 +230,64 @@ w:: {
             return
         }
 
-        CoordMode("Mouse", "Screen")
-        MouseGetPos(&mouseX, &mouseY)
+        previousCritical := Critical("On")
+        previousMouseMode := A_CoordModeMouse
+        previousWinDelay := A_WinDelay
+        previousDpi := 0
+        try {
+            previousDpi := DllCall("User32\SetThreadDpiAwarenessContext", "Ptr", -4, "Ptr")
+            if !previousDpi
+                throw OSError()
 
-        monitorCount := MonitorGetCount()
-        targetMonitor := 1
+            CoordMode("Mouse", "Screen")
+            SetWinDelay(-1)
+            MouseGetPos(&mouseX, &mouseY)
 
-        Loop monitorCount {
-            MonitorGet(A_Index, &Left, &Top, &Right, &Bottom)
-            if (mouseX >= Left && mouseX <= Right && mouseY >= Top && mouseY <= Bottom) {
-                targetMonitor := A_Index
-                break
+            monitorCount := MonitorGetCount()
+            targetMonitor := MonitorGetPrimary()
+
+            Loop monitorCount {
+                MonitorGet(A_Index, &Left, &Top, &Right, &Bottom)
+                if (mouseX >= Left && mouseX < Right && mouseY >= Top && mouseY < Bottom) {
+                    targetMonitor := A_Index
+                    break
+                }
             }
-        }
 
-        MonitorGetWorkArea(targetMonitor, &WL, &WT, &WR, &WB)
-        WinGetPos(,, &winW, &winH, targetHwnd)
+            MonitorGetWorkArea(targetMonitor, &WL, &WT, &WR, &WB)
+            workW := WR - WL
+            workH := WB - WT
 
-        minMax := WinGetMinMax(targetHwnd)
-        if (minMax = 1) {
-            WinRestore(targetHwnd)
-            WinGetPos(,, &winW, &winH, targetHwnd)
-        }
+            centerPoint := ((WT + workH // 2) << 32) | ((WL + workW // 2) & 0xFFFFFFFF)
+            targetDisplay := DllCall("User32\MonitorFromPoint", "Int64", centerPoint, "UInt", 1, "Ptr")
+            wasMaximized := WinGetMinMax(targetHwnd) = 1
+            if wasMaximized
+                WinRestore(targetHwnd)
 
-        newX := WL + (WR - WL - winW) / 2
-        newY := WT + (WB - WT - winH) / 2
+            try {
+                windowDisplay := DllCall("User32\MonitorFromWindow", "Ptr", targetHwnd, "UInt", 2, "Ptr")
+                if (windowDisplay != targetDisplay)
+                    WinMove(WL, WT,,, targetHwnd)
 
-        if (newY < WT) {
-            newY := WT
-        }
+                WinGetPos(,, &winW, &winH, targetHwnd)
+                if (winW > workW || winH > workH) {
+                    WinMove(WL, WT, Min(winW, workW), Min(winH, workH), targetHwnd)
+                    WinGetPos(,, &winW, &winH, targetHwnd)
+                }
 
-        if (newX < WL) {
-            newX := WL
-        }
-
-        WinMove(newX, newY,,, targetHwnd)
-
-        if (minMax = 1) {
-            WinMaximize(targetHwnd)
+                newX := WL + Max(0, (workW - winW) // 2)
+                newY := WT + Max(0, (workH - winH) // 2)
+                WinMove(newX, newY,,, targetHwnd)
+            } finally {
+                if wasMaximized && WinExist(targetHwnd)
+                    WinMaximize(targetHwnd)
+            }
+        } finally {
+            if previousDpi
+                DllCall("User32\SetThreadDpiAwarenessContext", "Ptr", previousDpi, "Ptr")
+            CoordMode("Mouse", previousMouseMode)
+            SetWinDelay(previousWinDelay)
+            Critical(previousCritical)
         }
     } finally {
         KeyWait "w"
