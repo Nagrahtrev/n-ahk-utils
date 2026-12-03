@@ -19,6 +19,7 @@ RShift & F11:: {
 }
 
 RShift & F12:: {
+    ResetCapsLayerState()
     Suspend
     KeyWait "F12"
 }
@@ -27,6 +28,7 @@ RShift & F12:: {
 SetNumLockState "AlwaysOn"
 
 ^#!+NumpadSub:: {
+    ResetCapsLayerState()
     Send "{LCtrl Up}{RCtrl Up}{LAlt Up}{RAlt Up}{LShift Up}{RShift Up}{LWin Up}{RWin Up}{CapsLock Up}"
     SoundBeep(1000, 150)
     SoundBeep(2000, 300)
@@ -40,20 +42,27 @@ SetNumLockState "AlwaysOn"
 ; -------------------------------------------------------------------------------
 
 global EnableCapsToggle := true
+
+capsDown := false
 capsLayerUsed := false
+OnExit(ResetCapsLayerState)
 
 if (!EnableCapsToggle) {
     SetCapsLockState "AlwaysOff"
 }
 
 *CapsLock:: {
-    ;;;;;;
+    global capsDown
+    if !capsDown {
+        capsDown := true
+    }
 }
 
 *CapsLock Up:: {
-    global capsLayerUsed
+    global capsDown, capsLayerUsed
     static lastTapRelease := 0
 
+    capsDown := false
     validTap := EnableCapsToggle && !capsLayerUsed && A_PriorKey = "CapsLock"
     capsLayerUsed := false
     if !validTap {
@@ -66,12 +75,14 @@ if (!EnableCapsToggle) {
         lastTapRelease := 0
         SetCapsLockState !GetKeyState("CapsLock", "T")
         SoundBeep(1500, 200)
+        Sleep -1
+        ShowCapsLockTooltip()
     } else {
         lastTapRelease := releasedAt
     }
 }
 
-#HotIf GetKeyState("CapsLock", "P")
+#HotIf capsDown
 
 Up:: {
     global capsLayerUsed := true
@@ -300,6 +311,22 @@ w:: {
 ; -------------------------------------------------------------------------------
 ;                               ==== FUNCTIONS ====
 ; -------------------------------------------------------------------------------
+
+ResetCapsLayerState(*) {
+    global capsDown, capsLayerUsed
+    capsDown := false
+    capsLayerUsed := false
+}
+
+ShowCapsLockTooltip() {
+    stateText := GetKeyState("CapsLock", "T") ? "ON" : "OFF"
+    ToolTip("CapsLock: " stateText, , , 2)
+    SetTimer(HideCapsLockTooltip, -1500)
+}
+
+HideCapsLockTooltip() {
+    ToolTip(, , , 2)
+}
 
 RunOrActivate(Target, WinTitle) {
     try {
