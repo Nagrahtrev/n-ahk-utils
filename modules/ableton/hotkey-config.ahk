@@ -9,7 +9,7 @@ InitAbletonConfig() {
     ; -------------------------------------------------------------------------------
 
     ; Show custom plugin pop-up menu
-    ShowPluginPopupMenu := ""
+    ShowPluginPopupMenu := "MButton"
 
     ; Close active VST plugin window
     CloseVstWindow := "~Esc"

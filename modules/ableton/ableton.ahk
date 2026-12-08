@@ -361,8 +361,8 @@ Tab::+Tab
 
 #HotIf EnableAbleton && LeftHandDelete && IsAbletonActive()
 ~`:: {
-    A_HotkeyInterval := 200
-    if (A_PriorHotkey = ThisHotkey && A_TimeSincePriorHotkey < A_HotkeyInterval)
+    doubleTapMs := 200
+    if (A_PriorHotkey = ThisHotkey && A_TimeSincePriorHotkey < doubleTapMs)
         Send "{Del}"
 }
 
